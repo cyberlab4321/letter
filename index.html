@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎄 Santa Magic OS - StyloTech</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Segoe UI", sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            overflow: hidden;
+            color: white;
+            position: relative;
+            background: linear-gradient(to bottom, #0b1d3a, #020617);
+            cursor: url('https://cdn-icons-png.flaticon.com/512/254/254440.png'), auto;
+        }
+
+        /* Canvas for background */
+        #bgCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Lock screen */
+        .lock {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, .45);
+            z-index: 50;
+            text-align: center;
+        }
+
+        .lock h1 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            text-shadow: 1px 1px 5px #000;
+        }
+
+        .santa-btn {
+            font-size: 70px;
+            cursor: pointer;
+            animation: bounce 1.4s infinite;
+        }
+
+        @keyframes bounce {
+            50% {
+                transform: translateY(-15px)
+            }
+        }
+
+        /* OS container */
+        .os {
+            position: relative;
+            width: 90%;
+            max-width: 500px;
+            height: 80%;
+            margin: auto;
+            margin-top: 2.5%;
+            background: linear-gradient(135deg, rgba(0, 0, 0, .6), rgba(0, 0, 0, .3));
+            backdrop-filter: blur(15px);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            opacity: 0;
+            transform: scale(.9);
+            transition: .6s;
+            z-index: 1;
+        }
+
+        .os.show {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* Top bar */
+        .top {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: rgba(0, 0, 0, .35);
+            border-radius: 20px 20px 0 0;
+            font-size: 14px;
+        }
+
+        .top .buttons {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        /* Desktop 2x2 */
+        .desktop {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+            gap: 30px;
+            padding: 20px;
+            place-items: center;
+        }
+
+        /* Icons with gradient glow */
+        .icon {
+            padding: 20px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: .3s;
+            background: linear-gradient(45deg, #ff4e50, #f9d423);
+            box-shadow: 0 0 15px rgba(255, 78, 80, 0.8), 0 0 25px rgba(249, 212, 35, 0.6);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            animation: pulse 2s infinite alternate;
+        }
+
+        @keyframes pulse {
+            from {
+                box-shadow: 0 0 10px rgba(255, 78, 80, 0.6), 0 0 20px rgba(249, 212, 35, 0.4);
+            }
+
+            to {
+                box-shadow: 0 0 20px rgba(255, 78, 80, 1), 0 0 30px rgba(249, 212, 35, 0.8);
+            }
+        }
+
+        .icon:hover {
+            transform: translateY(-5px) scale(1.1);
+        }
+
+        .icon span {
+            font-size: 45px;
+        }
+
+        .icon p {
+            margin-top: 8px;
+            font-weight: bold;
+            font-size: 14px;
+            color: white;
+            text-shadow: 1px 1px 4px #000;
+        }
+
+        /* Windows */
+        .window {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(.8);
+            width: 90%;
+            max-width: 400px;
+            background: rgba(0, 0, 0, .85);
+            border-radius: 18px;
+            display: none;
+            animation: pop .4s forwards;
+            z-index: 10;
+            backdrop-filter: blur(8px);
+            box-shadow: 0 0 20px #ff4e50, 0 0 30px #f9d423;
+            padding-bottom: 20px;
+        }
+
+        @keyframes pop {
+            to {
+                transform: translate(-50%, -50%) scale(1)
+            }
+        }
+
+        .win-head {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 12px;
+            background: rgba(255, 255, 255, .1);
+            border-radius: 18px 18px 0 0;
+            font-weight: bold;
+            cursor: move;
+            font-size: 14px;
+        }
+
+        .win-body {
+            padding: 20px;
+            text-align: center;
+            color: white;
+        }
+
+        button.window-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #ff4e50, #f9d423);
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            margin-top: 12px;
+            transition: .3s;
+        }
+
+        button.window-btn:hover {
+            transform: scale(1.1);
+        }
+
+        button.window-btn:active {
+            transform: scale(0.95);
+        }
+
+        footer {
+            position: fixed;
+            bottom: 5px;
+            right: 10px;
+            font-size: 12px;
+            color: rgba(255, 255, 255, .6);
+        }
+
+        /* Sparkles & confetti */
+        .sparkle {
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: hsl(var(--hue), 100%, 50%);
+            animation: fall 1s linear forwards;
+        }
+
+        @keyframes fall {
+            0% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+
+            100% {
+                opacity: 0;
+                transform: translateY(50px) scale(0);
+            }
+        }
+
+        @media(max-width:600px) {
+            .desktop {
+                grid-template-columns: repeat(2, 1fr);
+                grid-template-rows: repeat(2, 1fr);
+                gap: 20px;
+                padding: 10px;
+            }
+
+            .icon span {
+                font-size: 35px;
+            }
+
+            .icon p {
+                font-size: 12px;
+            }
+
+            .win-body {
+                padding: 15px;
+            }
+
+            button.window-btn {
+                font-size: 12px;
+                padding: 6px 12px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Background canvas -->
+    <canvas id="bgCanvas"></canvas>
+
+    <!-- LOCK SCREEN -->
+    <div class="lock" id="lock">
+        <h1>🎄 Santa Magic OS</h1>
+        <p>Tap Santa to unlock 🎅</p>
+        <div class="santa-btn" onclick="unlock()">🎅</div>
+    </div>
+
+    <!-- OS -->
+    <div class="os" id="os">
+        <div class="top">
+            <span>🎅 SantaOS</span>
+            <div class="buttons"><span id="time"></span></div>
+        </div>
+
+        <div class="desktop">
+            <div class="icon" onclick="magicGift()"><span>🎁</span>
+                <p>Magic Gift</p>
+            </div>
+            <div class="icon" onclick="fortune()"><span>🔮</span>
+                <p>Fortune</p>
+            </div>
+            <div class="icon" onclick="wish()"><span>✨</span>
+                <p>Make a Wish</p>
+            </div>
+            <div class="icon" onclick="secure()"><span>🛡️</span>
+                <p>Stay Secure</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Windows -->
+    <div class="window" id="win">
+        <div class="win-head" id="winHead"><span id="title"></span><span style="cursor:pointer;" onclick="closeWin(this)">✖</span></div>
+        <div class="win-body" id="content"></div>
+    </div>
+
+    <footer>© StyloTech</footer>
+
+    <script>
+        // Clock
+        setInterval(() => time.innerText = new Date().toLocaleTimeString(), 1000);
+
+        // Unlock OS
+        function unlock() {
+            lock.style.display = "none";
+            os.classList.add("show");
+        }
+
+        // Random messages
+        const gifts = ["🎉 Happiness is yours!", "💖 Love is coming", "🌟 Big success awaits", "🎄 Peace & joy", "🍫 Sweet treats", "🎀 Surprise gift"];
+        const fortunes = ["🌠 Your day will shine", "🍀 Luck follows you", "💡 New ideas appear", "💌 Someone thinks of you", "🎁 Magical surprise"];
+        const wishes = ["✨ Dream will come true", "🌈 Happiness is near", "🎶 Joyful moments", "❤️ Love surrounds you"];
+
+        function randomItem(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        // Windows
+        function openWin(titleText, html) {
+            const winClone = win.cloneNode(true);
+            winClone.id = "";
+            document.body.appendChild(winClone);
+            winClone.style.display = "block";
+            winClone.querySelector("#title").innerText = titleText;
+            winClone.querySelector("#content").innerHTML = html;
+            makeDraggable(winClone);
+            playSound();
+        }
+
+        function closeWin(el) {
+            el.parentElement.style.display = "none";
+        }
+
+        // Functions
+        function magicGift() {
+            openWin("🎁 Magic Gift", `<h2>${randomItem(gifts)}</h2><button class="window-btn" onclick="confetti()">Celebrate</button>`);
+        }
+
+        function fortune() {
+            openWin("🔮 Fortune", `<p>${randomItem(fortunes)}</p><button class="window-btn" onclick="confetti()">Lucky Confetti</button>`);
+        }
+
+        function wish() {
+            openWin("✨ Make a Wish", `<p>${randomItem(wishes)}</p><button class="window-btn" onclick="confetti()">Wish Granted</button>`);
+        }
+
+        function secure() {
+            openWin("🛡️ Stay Secure", `<p>🔒 Your session is safe!</p><p>All data is protected by StyloTech security.</p>`);
+        }
+
+        // Confetti
+        function confetti() {
+            for (let i = 0; i < 50; i++) {
+                const s = document.createElement("div");
+                s.className = "sparkle";
+                s.style.setProperty('--hue', Math.random() * 360);
+                s.style.left = Math.random() * 100 + "%";
+                s.style.top = Math.random() * 100 + "%";
+                s.style.width = s.style.height = (Math.random() * 6 + 4) + "px";
+                document.body.appendChild(s);
+                setTimeout(() => s.remove(), 1200);
+            }
+        }
+
+        // Sound
+        function playSound() {
+            const audio = new Audio("https://freesound.org/data/previews/82/82333_1022651-lq.mp3");
+            audio.play();
+        }
+
+        // Draggable windows
+        function makeDraggable(el) {
+            const header = el.querySelector(".win-head");
+            let offsetX = 0,
+                offsetY = 0,
+                isDown = false;
+            header.onmousedown = function(e) {
+                isDown = true;
+                offsetX = e.clientX - el.offsetLeft;
+                offsetY = e.clientY - el.offsetTop;
+            };
+            document.onmouseup = () => isDown = false;
+            document.onmousemove = function(e) {
+                if (!isDown) return;
+                el.style.left = (e.clientX - offsetX) + "px";
+                el.style.top = (e.clientY - offsetY) + "px";
+            }
+        }
+
+        // Background canvas animation
+        const canvas = document.getElementById("bgCanvas");
+        const ctx = canvas.getContext("2d");
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let particles = [];
+        const particleCount = 150;
+        for (let i = 0; i < particleCount; i++) {
+            particles.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                size: Math.random() * 4 + 1,
+                speedY: Math.random() * 1.2 + 0.3,
+                speedX: Math.random() * 0.5 - 0.25,
+                type: Math.random() < 0.5 ? "snow" : "star",
+                hue: Math.random() * 360,
+                alpha: Math.random() * 0.8 + 0.2
+            });
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                ctx.globalAlpha = p.alpha;
+                if (p.type === "snow") {
+                    ctx.fillStyle = `hsl(${p.hue},100%,80%)`;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    ctx.fillStyle = `hsl(${p.hue},100%,50%)`;
+                    ctx.beginPath();
+                    ctx.moveTo(p.x, p.y - p.size);
+                    for (let i = 0; i < 5; i++) {
+                        ctx.lineTo(
+                            p.x + p.size * Math.cos((18 + i * 72) * Math.PI / 180),
+                            p.y - p.size * Math.sin((18 + i * 72) * Math.PI / 180)
+                        );
+                        ctx.lineTo(
+                            p.x + p.size / 2 * Math.cos((54 + i * 72) * Math.PI / 180),
+                            p.y - p.size / 2 * Math.sin((54 + i * 72) * Math.PI / 180)
+                        );
+                    }
+                    ctx.fill();
+                }
+                p.y += p.speedY;
+                p.x += p.speedX;
+                if (p.y > canvas.height) {
+                    p.y = 0;
+                    p.x = Math.random() * canvas.width;
+                }
+                if (p.x > canvas.width) p.x = 0;
+                if (p.x < 0) p.x = canvas.width;
+            });
+            requestAnimationFrame(animate);
+        }
+
+        window.addEventListener("resize", () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+    </script>
+</body>
+
+</html>
